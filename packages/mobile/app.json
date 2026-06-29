@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "IPS App",
+    "slug": "ips-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "ipsapp",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0F0B06"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.ips.mobile",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSExceptionDomains": {
+            "localhost": {
+              "NSExceptionAllowsInsecureHTTPLoads": true,
+              "NSIncludesSubdomains": true
+            }
+          }
+        }
+      }
+    },
+    "android": {
+      "package": "app.ips.mobile",
+      "usesCleartextTraffic": true
+    },
+    "plugins": ["expo-router"],
+    "extra": {
+      "router": {}
+    }
+  }
+}

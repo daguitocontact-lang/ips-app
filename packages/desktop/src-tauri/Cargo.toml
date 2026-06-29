@@ -1,0 +1,24 @@
+[package]
+name = "ips-desktop"
+version = "1.0.0"
+description = "IPS Admin desktop app"
+authors = ["IPS"]
+edition = "2021"
+
+# The library is what Tauri's CLI invokes; main.rs just calls into it.
+[lib]
+name = "ips_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# This feature is used for production builds or when a dev server is not specified,
+# DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]

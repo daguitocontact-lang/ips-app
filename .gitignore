@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.expo/
+*.log
+.env
+.env.local
+.DS_Store
+bun.lockb
+*.tsbuildinfo
+
+# Tauri (Rust build artifacts + generated files)
+packages/desktop/src-tauri/target/
+packages/desktop/src-tauri/gen/
+packages/desktop/app-icon.png

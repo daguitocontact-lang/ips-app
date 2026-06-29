@@ -1,0 +1,19 @@
+{
+  "name": "ips-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "bun --filter ips-api dev",
+    "dev:web": "bun --filter @ips/web dev",
+    "dev:mobile": "bun --filter ips-mobile dev",
+    "dev:desktop": "bun --filter ips-desktop dev",
+    "build:desktop": "bun --filter ips-desktop build",
+    "db:generate": "bun --filter ips-api db:generate",
+    "db:migrate": "bun --filter ips-api db:migrate",
+    "db:seed": "bun --filter ips-api db:seed",
+    "typecheck": "bun --filter '*' typecheck"
+  }
+}

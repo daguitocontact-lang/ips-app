@@ -1,0 +1,101 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ips
+      POSTGRES_PASSWORD: ips
+      POSTGRES_DB: ips
+    ports:
+      - "5440:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ips -d ips"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # S3-compatible object storage for documents (PDFs/images). Swap for AWS S3
+  # in production by pointing the api's S3_* env vars at the real endpoint.
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ipsminio
+      MINIO_ROOT_PASSWORD: ipsminio123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: create the bucket on startup.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ipsminio ipsminio123 &&
+      mc mb --ignore-existing local/ips-documents &&
+      echo 'bucket ready';
+      "
+
+  api:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ips:ips@db:5432/ips
+      JWT_SECRET: ${JWT_SECRET:-dev-change-me-please-use-a-long-random-string}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-change-me-too-another-long-random-string}
+      NODE_ENV: production
+      # Origins allowed to call the API from a browser/desktop webview.
+      # Includes the dockerized web (8080), Tauri desktop (prod + dev), and Vite dev.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5174,tauri://localhost,http://tauri.localhost}
+      PORT: 3000
+      # S3 / object storage. Hardcoded to the internal MinIO hostname so the
+      # root .env (which targets localhost:9000 for local `bun` dev) can't leak
+      # in via compose substitution. For production point these at real S3.
+      S3_ENDPOINT: http://minio:9000
+      # Presigned URLs are returned to the browser, which reaches MinIO on the host.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_REGION: us-east-1
+      S3_BUCKET: ips-documents
+      S3_ACCESS_KEY_ID: ipsminio
+      S3_SECRET_ACCESS_KEY: ipsminio123
+      S3_FORCE_PATH_STYLE: "true"
+    ports:
+      - "3000:3000"
+
+  web:
+    build:
+      context: .
+      dockerfile: packages/web/Dockerfile
+      args:
+        # Baked into the bundle at build time — the browser (on the host) reaches
+        # the API at the published host port below.
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  db_data:
+  minio_data:
